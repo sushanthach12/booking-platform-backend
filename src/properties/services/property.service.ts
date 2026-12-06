@@ -49,6 +49,7 @@ import {
   IGetHostPropertiesRequestParams,
   IGetPropertiesRequestParams,
   IGetPropertiesResponse,
+  IGetPropertiesResult,
   IGetPropertyAnalyticsRequestParams,
   IGetPropertyAnalyticsResponse,
   IGetPropertyAvailabilityRequestParams,
@@ -64,6 +65,7 @@ import {
   IUpdatePropertyStatusRequestParams,
   IUpdatePropertyStatusResponse,
 } from '../interfaces/property.interface';
+import { PropertyEntity } from '../entities/property.entity';
 import {
   IAvailabilityCalendarRepository,
   IUpsertAvailabilityParams,
@@ -115,36 +117,7 @@ export class PropertyService {
     ]);
 
     return {
-      results: properties.map((property) => ({
-        id: property.id,
-        title: property.title,
-        description: property.description,
-        slug: property.slug,
-        propertyType: property.propertyType as EPropertyType,
-        status: property.status as EPropertyStatus,
-        coverImage: property.images?.[0]?.url ?? null,
-        location: property.location
-          ? {
-              city: property.location.city,
-              state: property.location.state ?? undefined,
-              country: property.location.country,
-            }
-          : undefined,
-        pricing: property.pricing
-          ? {
-              basePrice: property.pricing.basePrice,
-              currency: property.pricing.currency,
-            }
-          : null,
-        ratings: property.ratings
-          ? {
-              averageRating: property.ratings.averageRating || 0,
-              totalReviews: property.ratings.totalReviews || 0,
-            }
-          : null,
-        createdAt: property.createdAt,
-        updatedAt: property.updatedAt,
-      })),
+      results: properties.map((property) => this.toListItem(property)),
       pagination: {
         page,
         limit,
@@ -153,6 +126,40 @@ export class PropertyService {
         length: properties.length,
         totalPages: Math.ceil(totalItems / limit),
       },
+    };
+  }
+
+  /** Card-level summary shared by the public and host listing endpoints. */
+  private toListItem(property: PropertyEntity): IGetPropertiesResult {
+    return {
+      id: property.id,
+      title: property.title,
+      description: property.description,
+      slug: property.slug,
+      propertyType: property.propertyType as EPropertyType,
+      status: property.status as EPropertyStatus,
+      coverImage: property.images?.[0]?.url ?? null,
+      location: property.location
+        ? {
+            city: property.location.city,
+            state: property.location.state ?? undefined,
+            country: property.location.country,
+          }
+        : undefined,
+      pricing: property.pricing
+        ? {
+            basePrice: Number(property.pricing.basePrice),
+            currency: property.pricing.currency,
+          }
+        : null,
+      ratings: property.ratings
+        ? {
+            averageRating: Number(property.ratings.averageRating) || 0,
+            totalReviews: property.ratings.totalReviews || 0,
+          }
+        : null,
+      createdAt: property.createdAt,
+      updatedAt: property.updatedAt,
     };
   }
 
@@ -866,13 +873,13 @@ export class PropertyService {
           : undefined,
         pricing: property.pricing
           ? {
-              basePrice: property.pricing.basePrice,
+              basePrice: Number(property.pricing.basePrice),
               currency: property.pricing.currency,
             }
           : null,
         ratings: property.ratings
           ? {
-              averageRating: property.ratings.averageRating || 0,
+              averageRating: Number(property.ratings.averageRating) || 0,
               totalReviews: property.ratings.totalReviews || 0,
             }
           : null,
@@ -921,6 +928,9 @@ export class PropertyService {
     const limit = Math.min(100, payload.limit ?? 10);
     const offset = (page - 1) * limit;
 
+    // Listings are soft-deleted; hide them unless asked for by status.
+    const excludeStatus = payload.status ? undefined : EPropertyStatus.DELETED;
+
     const [properties, totalItems] = await Promise.all([
       this.propertyRepository.findProperties({
         page,
@@ -929,26 +939,18 @@ export class PropertyService {
         hostId: user.id,
         propertyType: payload.propertyType,
         status: payload.status,
+        excludeStatus,
       }),
       this.propertyRepository.countProperties({
         hostId: user.id,
         propertyType: payload.propertyType,
         status: payload.status,
+        excludeStatus,
       }),
     ]);
 
     return {
-      results: properties.map((property) => ({
-        id: property.id,
-        title: property.title,
-        description: property.description,
-        slug: property.slug,
-        propertyType: property.propertyType as EPropertyType,
-        status: property.status as EPropertyStatus,
-        coverImage: property.images?.[0]?.url ?? null,
-        createdAt: property.createdAt,
-        updatedAt: property.updatedAt,
-      })),
+      results: properties.map((property) => this.toListItem(property)),
       pagination: {
         page,
         limit,

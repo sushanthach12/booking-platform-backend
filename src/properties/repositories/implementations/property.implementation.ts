@@ -473,18 +473,31 @@ export class PropertyRepository implements IPropertyRepository {
         });
       }
 
+      if (params?.excludeStatus) {
+        queryBuilder.andWhere('property.status != :excludeStatus', {
+          excludeStatus: params.excludeStatus,
+        });
+      }
+
       if (params?.propertyType) {
         queryBuilder.andWhere('property.propertyType = :propertyType', {
           propertyType: params.propertyType,
         });
       }
 
+      // Newest first; id breaks ties so pages never overlap or skip rows.
+      queryBuilder
+        .orderBy('property.createdAt', 'DESC')
+        .addOrderBy('property.id', 'DESC');
+
+      // take/skip (not limit/offset): with joined relations, limit/offset
+      // count joined rows rather than properties.
       if (params?.limit) {
-        queryBuilder.limit(params.limit);
+        queryBuilder.take(params.limit);
       }
 
       if (params?.offset) {
-        queryBuilder.offset(params.offset);
+        queryBuilder.skip(params.offset);
       }
 
       return await queryBuilder.getMany();
@@ -513,6 +526,12 @@ export class PropertyRepository implements IPropertyRepository {
       if (params?.hostId) {
         queryBuilder.andWhere('property.hostId = :hostId', {
           hostId: params.hostId,
+        });
+      }
+
+      if (params?.excludeStatus) {
+        queryBuilder.andWhere('property.status != :excludeStatus', {
+          excludeStatus: params.excludeStatus,
         });
       }
 

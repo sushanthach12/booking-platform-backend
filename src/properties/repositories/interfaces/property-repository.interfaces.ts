@@ -73,6 +73,8 @@ export interface IFindPropertiesImplParams {
   status?: EPropertyStatus;
   hostId?: string;
   title?: string;
+  /** Leave out listings in this status (e.g. soft-deleted ones). */
+  excludeStatus?: EPropertyStatus;
 }
 
 export interface ISearchPropertiesImplParams {
@@ -109,6 +111,8 @@ export interface ICountPropertiesImplParams {
   status?: EPropertyStatus;
   hostId?: string;
   title?: string;
+  /** Leave out listings in this status (e.g. soft-deleted ones). */
+  excludeStatus?: EPropertyStatus;
 }
 
 // Amenity Entity Interfaces
