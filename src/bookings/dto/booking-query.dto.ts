@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -15,6 +16,13 @@ import {
   BookingPaymentStatus,
   BookingStatus,
 } from '../enums/booking-status.enum';
+
+/** Columns the bookings list may be sorted by. */
+export const BOOKING_SORT_FIELDS = [
+  'createdAt',
+  'checkInDate',
+  'checkOutDate',
+] as const;
 
 export class GetBookingsQueryDto {
   @ApiPropertyOptional({
@@ -105,18 +113,21 @@ export class GetBookingsQueryDto {
   @ApiPropertyOptional({
     type: String,
     description: 'Sort field',
+    enum: BOOKING_SORT_FIELDS,
     example: 'createdAt',
   })
-  @IsString()
+  // Interpolated into ORDER BY, so only known columns are allowed.
+  @IsIn(BOOKING_SORT_FIELDS)
   @IsOptional()
-  sortBy?: string = 'createdAt';
+  sortBy?: (typeof BOOKING_SORT_FIELDS)[number] = 'createdAt';
 
   @ApiPropertyOptional({
     type: String,
     description: 'Sort order',
+    enum: ['asc', 'desc'],
     example: 'desc',
   })
-  @IsString()
+  @IsIn(['asc', 'desc'])
   @IsOptional()
   sortOrder?: 'asc' | 'desc' = 'desc';
 }
