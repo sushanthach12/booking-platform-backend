@@ -5,6 +5,7 @@ export interface IHostReviewRow {
   id: string;
   guestName: string;
   guestAvatar: string | null;
+  propertyId: string;
   propertyName: string;
   rating: number;
   comment: string;
@@ -25,6 +26,8 @@ export interface IReviewRepository {
     hostId: string,
     page: number,
     limit: number,
+    /** Only reviews of this listing. */
+    propertyId?: string,
   ): Promise<{ items: IHostReviewRow[]; total: number }>;
   getSummary(hostId: string): Promise<IReviewSummaryAggregate>;
   findById(reviewId: string): Promise<ReviewEntity | null>;

@@ -46,6 +46,7 @@ export class ReviewService implements IReviewService {
     hostId: string,
     page = 1,
     limit = 20,
+    propertyId?: string,
   ): Promise<{
     items: IHostReview[];
     total: number;
@@ -56,6 +57,7 @@ export class ReviewService implements IReviewService {
       hostId,
       page,
       limit,
+      propertyId,
     );
     return {
       items: items.map((r) => this.toHostReview(r)),
@@ -138,6 +140,7 @@ export class ReviewService implements IReviewService {
         id: created.id,
         guestName: 'Guest',
         guestAvatar: null,
+        propertyId: created.propertyId,
         propertyName: 'Listing',
         rating: created.rating,
         comment: created.comment,
@@ -180,6 +183,7 @@ export class ReviewService implements IReviewService {
       id: row.id,
       guestName: row.guestName,
       guestAvatar: row.guestAvatar,
+      propertyId: row.propertyId,
       propertyName: row.propertyName,
       rating: row.rating,
       comment: row.comment,

@@ -19,13 +19,16 @@ export class ReviewRepository implements IReviewRepository {
     hostId: string,
     page: number,
     limit: number,
+    propertyId?: string,
   ): Promise<{ items: IHostReviewRow[]; total: number }> {
+    const where = propertyId ? { hostId, propertyId } : { hostId };
     const qb = this.repo
       .createQueryBuilder('r')
       .leftJoin('users', 'guest', 'guest.id = r.guestId')
       .leftJoin('properties', 'property', 'property.id = r.propertyId')
       .select('r.id', 'id')
       .addSelect('guest.name', 'guestName')
+      .addSelect('r.propertyId', 'propertyId')
       .addSelect('property.title', 'propertyName')
       .addSelect('r.rating', 'rating')
       .addSelect('r.comment', 'comment')
@@ -36,11 +39,13 @@ export class ReviewRepository implements IReviewRepository {
       .orderBy('r.createdAt', 'DESC')
       .offset((page - 1) * limit)
       .limit(limit);
+    if (propertyId) qb.andWhere('r.propertyId = :propertyId', { propertyId });
 
     const [rows, total] = await Promise.all([
       qb.getRawMany<{
         id: string;
         guestName: string | null;
+        propertyId: string;
         propertyName: string | null;
         rating: number;
         comment: string;
@@ -48,13 +53,14 @@ export class ReviewRepository implements IReviewRepository {
         responseText: string | null;
         respondedAt: Date | null;
       }>(),
-      this.repo.count({ where: { hostId } }),
+      this.repo.count({ where }),
     ]);
 
     const items: IHostReviewRow[] = rows.map((row) => ({
       id: row.id,
       guestName: row.guestName ?? 'Guest',
       guestAvatar: null,
+      propertyId: row.propertyId,
       propertyName: row.propertyName ?? 'Listing',
       rating: Number(row.rating),
       comment: row.comment,

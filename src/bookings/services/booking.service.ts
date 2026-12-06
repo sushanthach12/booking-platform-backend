@@ -785,6 +785,7 @@ export class BookingService implements IBookingService {
       status: query.tab ? undefined : query.status,
       statuses: query.tab ? tabStatuses[query.tab] : undefined,
       paymentStatus: query.paymentStatus,
+      propertyId: query.propertyId,
       startDate: query.startDate ? new Date(query.startDate) : undefined,
       endDate: query.endDate ? new Date(query.endDate) : undefined,
     };

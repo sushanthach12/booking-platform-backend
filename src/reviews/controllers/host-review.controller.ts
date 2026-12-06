@@ -7,6 +7,7 @@ import {
   Inject,
   Logger,
   Param,
+  ParseUUIDPipe,
   Post,
   Query,
 } from '@nestjs/common';
@@ -36,12 +37,15 @@ export class HostReviewController {
     @RequestUserId() hostId: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
+    @Query('propertyId', new ParseUUIDPipe({ optional: true }))
+    propertyId?: string,
   ) {
     this.logger.log(`Get host reviews for host ${hostId}`);
     const result = await this.reviewService.getHostReviews(
       hostId,
       Number(page),
       Number(limit),
+      propertyId,
     );
     return {
       data: result.items,

@@ -9,6 +9,7 @@ export interface IHostReview {
   id: string;
   guestName: string;
   guestAvatar: string | null;
+  propertyId: string;
   propertyName: string;
   rating: number;
   comment: string;
@@ -38,6 +39,7 @@ export interface IReviewService {
     hostId: string,
     page: number,
     limit: number,
+    propertyId?: string,
   ): Promise<{
     items: IHostReview[];
     total: number;
