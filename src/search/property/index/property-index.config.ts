@@ -1,6 +1,61 @@
-export const PROPERTY_INDEX_ALIAS = 'properties';
+import { Provider } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NodeEnv } from '../../../common/enums/config.enum';
+import { PROPERTY_INDEX_NAMES } from '../../core/search.tokens';
+
+export const PROPERTY_INDEX_BASE = 'properties';
 export const PROPERTY_INDEX_VERSION = 'v2';
-export const PROPERTY_INDEX_NAME = `properties_${PROPERTY_INDEX_VERSION}`;
+
+/**
+ * Resolved, environment-scoped index identifiers. Several environments share
+ * one OpenSearch cluster, so every name carries OPENSEARCH_INDEX_PREFIX —
+ * e.g. `prod_properties` -> `prod_properties_v2`. Without it, dev writes
+ * leaked into prod search results whose ids don't exist in the prod DB.
+ *
+ * - `alias`: what readers query; flipping it is how a mapping bump ships.
+ * - `name`: the physical, versioned index that writers and setup target.
+ */
+export interface PropertyIndexNames {
+  alias: string;
+  name: string;
+}
+
+/** OpenSearch index names must be lowercase and can't start with `_`, `-` or `+`. */
+const INDEX_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * Builds the environment-scoped index names from OPENSEARCH_INDEX_PREFIX.
+ * Fails the boot on a missing/invalid prefix, or on `dev` under production,
+ * so a misconfigured deploy can't silently read or write another env's index.
+ */
+export const buildPropertyIndexNames = (
+  prefix: string,
+  nodeEnv: string | undefined,
+): PropertyIndexNames => {
+  if (!INDEX_PREFIX_PATTERN.test(prefix)) {
+    throw new Error(
+      `OPENSEARCH_INDEX_PREFIX "${prefix}" is invalid: use lowercase letters, digits and "-".`,
+    );
+  }
+  if (nodeEnv === NodeEnv.PRODUCTION && prefix === 'dev') {
+    throw new Error(
+      'OPENSEARCH_INDEX_PREFIX is "dev" while NODE_ENV=production; refusing to share the dev index.',
+    );
+  }
+
+  const alias = `${prefix}_${PROPERTY_INDEX_BASE}`;
+  return { alias, name: `${alias}_${PROPERTY_INDEX_VERSION}` };
+};
+
+export const propertyIndexNamesProvider: Provider = {
+  provide: PROPERTY_INDEX_NAMES,
+  inject: [ConfigService],
+  useFactory: (configService: ConfigService): PropertyIndexNames =>
+    buildPropertyIndexNames(
+      configService.getOrThrow<string>('OPENSEARCH_INDEX_PREFIX'),
+      configService.get<string>('NODE_ENV'),
+    ),
+};
 
 export const PROPERTY_INDEX_DEFINITION = {
   settings: {

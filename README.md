@@ -39,7 +39,7 @@ Fill in `.env.local`. Values that block startup if unset or malformed:
   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
   ```
 - `POSTGRES_*` connection variables
-- `OPENSEARCH_NODE`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD`
+- `OPENSEARCH_NODE`, `OPENSEARCH_USER`, `OPENSEARCH_PASSWORD`, `OPENSEARCH_INDEX_PREFIX` (`dev` locally, `prod` in production)
 
 `.env.local` is loaded manually by `loadEnvConfig()` in [src/common/config/env.config.ts](src/common/config/env.config.ts) — it is not read by `ConfigModule`'s default `.env` lookup. In production, environment variables are injected by the runtime and no `.env` file is used.
 

@@ -7,11 +7,8 @@ import { IAvailabilityCalendarRepository } from '../../properties/repositories/i
 import { IPropertyRepository } from '../../properties/repositories/interfaces/property-repository.interfaces';
 import { IIndexable } from '../core/interfaces/indexable.interface';
 import { ISearchProvider } from '../core/interfaces/search-provider.interface';
-import { SEARCH_PROVIDER } from '../core/search.tokens';
-import {
-  PROPERTY_INDEX_ALIAS,
-  PROPERTY_INDEX_NAME,
-} from './index/property-index.config';
+import { PROPERTY_INDEX_NAMES, SEARCH_PROVIDER } from '../core/search.tokens';
+import { PropertyIndexNames } from './index/property-index.config';
 import { PropertyDocument } from './interfaces/property-document.interface';
 import { collapseBlockedDates } from './mappers/blocked-range.mapper';
 import { PropertyDocumentMapper } from './mappers/property-document.mapper';
@@ -36,6 +33,8 @@ export class PropertyIndexingService implements IIndexable<string> {
 
   constructor(
     @Inject(SEARCH_PROVIDER) private readonly searchProvider: ISearchProvider,
+    @Inject(PROPERTY_INDEX_NAMES)
+    private readonly indexNames: PropertyIndexNames,
     @Inject(PROPERTY_REPOSITORY)
     private readonly propertyRepository: IPropertyRepository,
     @Inject(AVAILABILITY_CALENDAR_REPOSITORY)
@@ -66,7 +65,7 @@ export class PropertyIndexingService implements IIndexable<string> {
       await this.remove(propertyId);
       return;
     }
-    await this.searchProvider.index(PROPERTY_INDEX_ALIAS, doc.id, doc);
+    await this.searchProvider.index(this.indexNames.name, doc.id, doc);
   }
 
   async indexMany(propertyIds: string[]): Promise<void> {
@@ -77,10 +76,10 @@ export class PropertyIndexingService implements IIndexable<string> {
       .filter((doc): doc is PropertyDocument => doc != null)
       .map((doc) => ({ id: doc.id, document: doc }));
 
-    await this.searchProvider.bulkIndex(PROPERTY_INDEX_NAME, requests);
+    await this.searchProvider.bulkIndex(this.indexNames.name, requests);
   }
 
   async remove(id: string): Promise<void> {
-    await this.searchProvider.delete(PROPERTY_INDEX_NAME, id);
+    await this.searchProvider.delete(this.indexNames.name, id);
   }
 }

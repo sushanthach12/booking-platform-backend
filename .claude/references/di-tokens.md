@@ -20,6 +20,7 @@ Source: `src/search/core/search.tokens.ts`
 | Token | Interface | Implemented by | Provided in |
 |---|---|---|---|
 | `SEARCH_PROVIDER` | `ISearchProvider` | `OpenSearchAdapter` | `SearchCoreModule` (global) |
+| `PROPERTY_INDEX_NAMES` | `PropertyIndexNames` (`{ alias, name }`) | `propertyIndexNamesProvider` (factory over `OPENSEARCH_INDEX_PREFIX`) | `PropertySearchModule` |
 | `PROPERTY_SEARCH_FACADE` | `IPropertySearchFacade` | `PropertySearchFacade` | `PropertySearchModule` |
 | `PROPERTY_PUBLIC_QUERY_FILTERS` | `QueryFilterStrategy<SearchPropertiesDto>[]` | factory-assembled | `PropertySearchModule` |
 | `PROPERTY_HOST_QUERY_FILTERS` | `QueryFilterStrategy<HostPropertySearchParams>[]` | factory-assembled | `PropertySearchModule` |

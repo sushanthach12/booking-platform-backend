@@ -75,6 +75,7 @@ Production: set directly in Vercel dashboard or CI secrets.
 | `OPENSEARCH_PASSWORD` | ✅ | Basic-auth password. `getOrThrow`. |
 | `OPENSEARCH_CA_CERT_PATH` | — | Path to a CA cert file for TLS. If unset or the file doesn't exist, the client connects without a custom CA (current Aiven setup). |
 | `OPENSEARCH_CA_CERT_BASE64` | — | Base64-encoded CA cert; takes precedence over `OPENSEARCH_CA_CERT_PATH`. |
+| `OPENSEARCH_INDEX_PREFIX` | ✅ | Per-environment index namespace on the shared cluster: `dev` → `dev_properties` alias / `dev_properties_v2` index, `prod` → `prod_properties` / `prod_properties_v2`. Lowercase letters, digits, `-`. `getOrThrow`; boot also fails if `dev` under `NODE_ENV=production`. Scope Vercel Preview to its own prefix (e.g. `preview`). |
 | `SEARCH_REINDEX_KEY` | — | Shared secret for `POST /api/v1/search/properties/reindex` (`x-search-admin-key` header). No ADMIN role exists yet, so this route is `@Public()` and gated on this key instead. The route refuses to run if unset. |
 
 ## Email (placeholder — not yet wired)

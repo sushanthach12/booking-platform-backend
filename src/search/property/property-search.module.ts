@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 
 import { PropertyIndexSetupService } from './index/property-index-setup.service';
+import { propertyIndexNamesProvider } from './index/property-index.config';
 import { PropertySearchListener } from './listeners/property-search.listener';
 import { PropertyDocumentMapper } from './mappers/property-document.mapper';
 import { PropertySearchResultMapper } from './mappers/property-search-result.mapper';
@@ -129,6 +130,7 @@ const hostSortProviders = [HostFieldSort, HostRelevanceSort];
       useFactory: (...sorts: unknown[]) => sorts,
       inject: hostSortProviders,
     },
+    propertyIndexNamesProvider,
     PropertyDocumentMapper,
     PropertySearchResultMapper,
     PropertyQueryBuilder,

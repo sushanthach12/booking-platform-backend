@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EPropertyStatus } from '../../properties/enums/property.enum';
 import { ISearchProvider } from '../core/interfaces/search-provider.interface';
-import { SEARCH_PROVIDER } from '../core/search.tokens';
-import { PROPERTY_INDEX_NAME } from './index/property-index.config';
+import { PROPERTY_INDEX_NAMES, SEARCH_PROVIDER } from '../core/search.tokens';
+import { PropertyIndexNames } from './index/property-index.config';
 import { PropertyDestination } from './interfaces/property-destination.interface';
 
 interface CityBucket {
@@ -33,11 +33,13 @@ interface CityBucket {
 export class PropertyDestinationsService {
   constructor(
     @Inject(SEARCH_PROVIDER) private readonly searchProvider: ISearchProvider,
+    @Inject(PROPERTY_INDEX_NAMES)
+    private readonly indexNames: PropertyIndexNames,
   ) {}
 
   async aggregate(limit: number): Promise<PropertyDestination[]> {
     const result = await this.searchProvider.search<never>(
-      PROPERTY_INDEX_NAME,
+      this.indexNames.alias,
       {
         size: 0,
         query: {

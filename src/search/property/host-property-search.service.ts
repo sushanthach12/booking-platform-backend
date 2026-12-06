@@ -4,8 +4,8 @@ import {
   ISearchable,
   SearchOutcome,
 } from '../core/interfaces/searchable.interface';
-import { SEARCH_PROVIDER } from '../core/search.tokens';
-import { PROPERTY_INDEX_NAME } from './index/property-index.config';
+import { PROPERTY_INDEX_NAMES, SEARCH_PROVIDER } from '../core/search.tokens';
+import { PropertyIndexNames } from './index/property-index.config';
 import { HostPropertySearchParams } from './interfaces/host-property-search.params';
 import { PropertyDocument } from './interfaces/property-document.interface';
 import { HostPropertyQueryBuilder } from './query-builders/host-property-query.builder';
@@ -22,6 +22,8 @@ export class HostPropertySearchService implements ISearchable<
 > {
   constructor(
     @Inject(SEARCH_PROVIDER) private readonly searchProvider: ISearchProvider,
+    @Inject(PROPERTY_INDEX_NAMES)
+    private readonly indexNames: PropertyIndexNames,
     private readonly queryBuilder: HostPropertyQueryBuilder,
   ) {}
 
@@ -30,7 +32,7 @@ export class HostPropertySearchService implements ISearchable<
   ): Promise<SearchOutcome<PropertyDocument>> {
     const body = this.queryBuilder.build(query);
     const result = await this.searchProvider.search<PropertyDocument>(
-      PROPERTY_INDEX_NAME,
+      this.indexNames.alias,
       body,
     );
 

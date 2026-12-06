@@ -5,8 +5,8 @@ import {
   ISearchable,
   SearchOutcome,
 } from '../core/interfaces/searchable.interface';
-import { SEARCH_PROVIDER } from '../core/search.tokens';
-import { PROPERTY_INDEX_NAME } from './index/property-index.config';
+import { PROPERTY_INDEX_NAMES, SEARCH_PROVIDER } from '../core/search.tokens';
+import { PropertyIndexNames } from './index/property-index.config';
 import { PropertyDocument } from './interfaces/property-document.interface';
 import { PropertyQueryBuilder } from './query-builders/property-query.builder';
 
@@ -23,6 +23,8 @@ export class PropertySearchService implements ISearchable<
 > {
   constructor(
     @Inject(SEARCH_PROVIDER) private readonly searchProvider: ISearchProvider,
+    @Inject(PROPERTY_INDEX_NAMES)
+    private readonly indexNames: PropertyIndexNames,
     private readonly queryBuilder: PropertyQueryBuilder,
   ) {}
 
@@ -32,7 +34,7 @@ export class PropertySearchService implements ISearchable<
     const body = this.queryBuilder.build(query);
 
     const result = await this.searchProvider.search<PropertyDocument>(
-      PROPERTY_INDEX_NAME,
+      this.indexNames.alias,
       body,
     );
 
