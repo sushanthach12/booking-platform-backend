@@ -795,9 +795,16 @@ export class BookingService implements IBookingService {
       ...(isHost ? { hostId: userId } : { guestId: userId }),
     });
 
-    const bookings = result.bookings.map((booking) =>
-      this.mapToResponse(booking),
-    );
+    // Hosts see who is staying; one batched lookup for the whole page.
+    const guestNames = isHost
+      ? await this.userService.findNamesByIds(
+          result.bookings.map((b) => b.guestId),
+        )
+      : null;
+    const bookings = result.bookings.map((booking) => ({
+      ...this.mapToResponse(booking),
+      ...(guestNames ? { guestName: guestNames.get(booking.guestId) } : {}),
+    }));
     const totalPages = Math.ceil(result.total / result.limit);
     return {
       bookings,

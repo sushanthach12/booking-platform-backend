@@ -23,6 +23,12 @@ export class UserService {
     return this.userRepository.findById(userId);
   }
 
+  /** Display names keyed by user id, fetched in one query. */
+  async findNamesByIds(ids: string[]): Promise<Map<string, string>> {
+    const users = await this.userRepository.findByIds([...new Set(ids)]);
+    return new Map(users.map((u) => [u.id, u.name]));
+  }
+
   async updatePassword(userId: string, hashedPassword: string): Promise<void> {
     const user = await this.userRepository.findById(userId);
     if (!user) throw new NotFoundException('User not found');

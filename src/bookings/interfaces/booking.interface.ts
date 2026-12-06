@@ -71,6 +71,8 @@ export interface BookingResponse {
   propertyTitle?: string;
   propertyImage?: string;
   locationLabel?: string;
+  /** Guest's display name; included in the host's booking list. */
+  guestName?: string;
 }
 
 export interface BookingQueryOptions {

@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { UserEntity } from '../../entities/user.entity';
 import { IUser } from '../../interfaces/user.interface';
 import {
@@ -29,6 +29,11 @@ export class UserRepositoryImpl implements IUserRepository {
 
   findById(id: string): Promise<IUser | null> {
     return this.userRepository.findOne({ where: { id } });
+  }
+
+  findByIds(ids: string[]): Promise<IUser[]> {
+    if (!ids.length) return Promise.resolve([]);
+    return this.userRepository.find({ where: { id: In(ids) } });
   }
 
   findByEmail(email: string): Promise<IUser | null> {

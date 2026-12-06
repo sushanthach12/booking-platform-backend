@@ -13,6 +13,8 @@ export interface ICreateUserImplParams {
 export interface IUserRepository {
   findAll(): Promise<IUser[]>;
   findById(id: string): Promise<IUser | null>;
+  /** Users with any of these ids, in no particular order; unknown ids are skipped. */
+  findByIds(ids: string[]): Promise<IUser[]>;
   findByEmail(email: string): Promise<IUser | null>;
   create(params: ICreateUserImplParams): Promise<IUser>;
   update(user: IUser): Promise<IUser>;
