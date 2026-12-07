@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
@@ -240,17 +241,37 @@ export class PayoutService implements IPayoutService {
       return created;
     });
 
-    await this.dispatchQueue.add(
-      JOB_DISPATCH_PAYOUT,
-      { payoutId: payout.id },
-      {
-        jobId: `${JOB_DISPATCH_PAYOUT}:${payout.id}`,
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: true,
-        removeOnFail: false,
-      },
-    );
+    try {
+      await this.dispatchQueue.add(
+        JOB_DISPATCH_PAYOUT,
+        { payoutId: payout.id },
+        {
+          // BullMQ rejects custom ids containing ':' (reserved for its keys).
+          jobId: `${JOB_DISPATCH_PAYOUT}-${payout.id}`,
+          attempts: 5,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: true,
+          removeOnFail: false,
+        },
+      );
+    } catch (error) {
+      // The wallet debit has already committed. Without a dispatch job the
+      // payout would sit in `pending` with the host's money withheld, so fail
+      // it and restore the balance. If the job was in fact enqueued, dispatch
+      // sees a non-pending payout and no-ops.
+      this.logger.error(
+        `Failed to enqueue dispatch for payout ${payout.id}; reversing`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      await this.payoutRepository.update(payout.id, {
+        status: EPayoutStatus.FAILED,
+        failureReason: 'PAYOUT_INTERNAL_ERROR Could not schedule transfer',
+      });
+      await this.balanceService.reversePayoutDebit(payout.id);
+      throw new ServiceUnavailableException(
+        "We couldn't start your payout. Your balance hasn't changed. Please try again.",
+      );
+    }
 
     this.logger.log(`Payout ${payout.id} requested for host ${hostId}`);
     return {

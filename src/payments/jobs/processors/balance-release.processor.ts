@@ -113,7 +113,8 @@ export class BalanceReleaseProcessor
             name: JOB_RELEASE_EARNING,
             data: { walletTransactionId: txn.id },
             opts: {
-              jobId: `${JOB_RELEASE_EARNING}:${txn.id}`,
+              // BullMQ rejects custom ids containing ':'.
+              jobId: `${JOB_RELEASE_EARNING}-${txn.id}`,
               attempts: 5,
               backoff: { type: 'exponential', delay: 5000 },
               removeOnComplete: true,

@@ -105,7 +105,8 @@ export class BookingCompletionProcessor
             name: JOB_COMPLETE_BOOKING,
             data: { bookingId },
             opts: {
-              jobId: `${JOB_COMPLETE_BOOKING}:${bookingId}`,
+              // BullMQ rejects custom ids containing ':'.
+              jobId: `${JOB_COMPLETE_BOOKING}-${bookingId}`,
               attempts: 5,
               backoff: { type: 'exponential', delay: 5000 },
               removeOnComplete: true,
