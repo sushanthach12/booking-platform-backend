@@ -61,7 +61,7 @@ export class CashfreePayoutGateway implements IPayoutGateway {
   ): Promise<BeneficiaryResult> {
     this.ensureConfigured();
 
-    const response = await fetch(`${this.baseUrl}/v2/beneficiary`, {
+    const response = await fetch(`${this.baseUrl}/beneficiary`, {
       method: 'POST',
       headers: this.buildHeaders(),
       body: JSON.stringify(this.buildBeneficiaryBody(input)),
@@ -102,7 +102,7 @@ export class CashfreePayoutGateway implements IPayoutGateway {
     this.ensureConfigured();
 
     const response = await fetch(
-      `${this.baseUrl}/beneficiary/${encodeURIComponent(beneficiaryId)}`,
+      `${this.baseUrl}/beneficiary?beneficiary_id=${encodeURIComponent(beneficiaryId)}`,
       { method: 'GET', headers: this.buildHeaders() },
     );
 
@@ -173,7 +173,7 @@ export class CashfreePayoutGateway implements IPayoutGateway {
     this.ensureConfigured();
 
     const response = await fetch(
-      `${this.baseUrl}/transfers/${encodeURIComponent(transferId)}`,
+      `${this.baseUrl}/transfers?transfer_id=${encodeURIComponent(transferId)}`,
       { method: 'GET', headers: this.buildHeaders() },
     );
 
