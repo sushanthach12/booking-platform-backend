@@ -3,7 +3,6 @@
 ```
 src/
 ├── main.ts                          # Bootstrap entry point
-├── vercel.ts                        # Vercel serverless adapter
 ├── app.module.ts                    # Root module
 ├── app/                             # Health check controller/service
 ├── auth/

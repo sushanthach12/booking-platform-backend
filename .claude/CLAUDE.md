@@ -32,7 +32,7 @@ Respond concisely — skip preamble, summaries of what you did, and unsolicited 
 
 ## Architecture
 
-NestJS 11 monolith deployed to Vercel serverless. PostgreSQL via TypeORM, Redis via ioredis, async jobs via BullMQ.
+NestJS 11 monolith deployed to Render (the web app is on Vercel). PostgreSQL via TypeORM, Redis via ioredis, async jobs via BullMQ.
 
 **URL pattern:** `POST /api/v1/<resource>`
 Global prefix: `api` | Versioning: URI (`/v1`, `/v2`) | Port: `8001`
@@ -103,7 +103,7 @@ TypeORM with PostgreSQL. Config: `src/database/config/typeorm.config.ts`.
 
 See → [`references/env.md`](references/env.md) for all variables and their defaults.
 Development: uses `.env.local` (loaded manually by `loadEnvConfig()` in `src/common/config/env.config.ts`).
-Production (Vercel): env vars injected at runtime — no `.env` file used.
+Production (Render): env vars set in the Render dashboard — no `.env` file used. Render's outbound IPs are fixed per region (dashboard → Connect → Outbound), which matters for IP-allowlisted APIs such as Cashfree Payouts.
 
 ## Before Making Changes
 

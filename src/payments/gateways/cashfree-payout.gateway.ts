@@ -1,6 +1,5 @@
 import {
   Injectable,
-  InternalServerErrorException,
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -10,6 +9,10 @@ import {
   EBeneficiaryStatus,
   EPayoutAccountType,
 } from '../enums/payout-account.enum';
+import {
+  buildCashfreePayoutSignature,
+  normalizePem,
+} from '../helpers/cashfree-signature.helper';
 import { getCashfreePayoutBaseUrl } from '../helpers/cashfree.helper';
 import type {
   BeneficiaryResult,
@@ -25,6 +28,20 @@ const PAYOUT_API_VERSION = '2024-01-01';
 const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;
 const HTTP_SERVER_ERROR = 500;
+/**
+ * What a host sees when adding an account fails on our side. Cashfree's own
+ * message stays in the server log: it can reveal setup details and isn't
+ * something the host can act on. Either way nothing was saved, since the
+ * account is only stored after Cashfree accepts it.
+ */
+/** Our Cashfree setup is wrong (auth, IP allowlist, missing keys): a retry won't help soon. */
+const HOST_SETUP_MESSAGE =
+  "Adding bank accounts isn't available right now. Your details weren't saved, so you can try again later.";
+/** Cashfree is erroring or unreachable: likely temporary. */
+const HOST_OUTAGE_MESSAGE =
+  "We couldn't reach our payout partner, so your account wasn't added. Please try again in a few minutes.";
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
 /** Raw Cashfree transfer statuses that mean "accepted / in flight". */
 const ACCEPTED_TRANSFER_STATUSES = new Set([
   'RECEIVED',
@@ -45,6 +62,8 @@ export class CashfreePayoutGateway implements IPayoutGateway {
   private readonly clientId: string;
   private readonly clientSecret: string;
   private readonly baseUrl: string;
+  /** Cashfree 2FA public key (PEM); when set, requests are signed instead of relying on an IP allowlist. */
+  private readonly publicKey: string | null;
 
   constructor(configService: ConfigService) {
     // Read (not getOrThrow) so the app still boots without payout creds; the
@@ -54,6 +73,8 @@ export class CashfreePayoutGateway implements IPayoutGateway {
     this.clientSecret =
       configService.get<string>('CASH_FREE_PAYOUT_SECRET') ?? '';
     this.baseUrl = getCashfreePayoutBaseUrl();
+    const rawKey = configService.get<string>('CASH_FREE_PAYOUT_PUBLIC_KEY');
+    this.publicKey = rawKey ? normalizePem(rawKey) : null;
   }
 
   async registerBeneficiary(
@@ -89,11 +110,9 @@ export class CashfreePayoutGateway implements IPayoutGateway {
 
     const message = await this.extractError(response);
     this.logger.error(
-      `registerBeneficiary failed (${response.status}): ${message}`,
+      `registerBeneficiary failed (${response.status}): ${message}${this.setupHint(response.status)}`,
     );
-    throw new ServiceUnavailableException(
-      `Cashfree beneficiary registration failed: ${message}`,
-    );
+    throw this.hostFacingError(response.status);
   }
 
   async getBeneficiary(
@@ -109,9 +128,10 @@ export class CashfreePayoutGateway implements IPayoutGateway {
     if (response.status === HTTP_NOT_FOUND) return null;
     if (!response.ok) {
       const message = await this.extractError(response);
-      throw new ServiceUnavailableException(
-        `Cashfree getBeneficiary failed: ${message}`,
+      this.logger.error(
+        `getBeneficiary failed (${response.status}): ${message}${this.setupHint(response.status)}`,
       );
+      throw this.hostFacingError(response.status);
     }
 
     const data = (await response.json()) as {
@@ -359,12 +379,20 @@ export class CashfreePayoutGateway implements IPayoutGateway {
   }
 
   private buildHeaders(): Record<string, string> {
-    return {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'x-api-version': PAYOUT_API_VERSION,
       'x-client-id': this.clientId,
       'x-client-secret': this.clientSecret,
     };
+    // Signed per request: the signature embeds a timestamp and expires.
+    if (this.publicKey) {
+      headers['x-cf-signature'] = buildCashfreePayoutSignature(
+        this.clientId,
+        this.publicKey,
+      );
+    }
+    return headers;
   }
 
   private mapStatus(raw?: string): EBeneficiaryStatus {
@@ -392,9 +420,25 @@ export class CashfreePayoutGateway implements IPayoutGateway {
 
   private ensureConfigured(): void {
     if (!this.clientId || !this.clientSecret) {
-      throw new InternalServerErrorException(
-        'Cashfree payout credentials are not configured',
+      this.logger.error(
+        'Cashfree payout credentials are not configured (CASH_FREE_PAYOUT_CLIENT_ID / CASH_FREE_PAYOUT_SECRET)',
       );
+      throw new ServiceUnavailableException(HOST_SETUP_MESSAGE);
     }
+  }
+
+  /** Setup failures (auth / allowlist) get the "try later" copy; anything else reads as a temporary outage. */
+  private hostFacingError(status: number): ServiceUnavailableException {
+    const setupProblem =
+      status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN;
+    return new ServiceUnavailableException(
+      setupProblem ? HOST_SETUP_MESSAGE : HOST_OUTAGE_MESSAGE,
+    );
+  }
+
+  /** Points whoever reads the log at the likely fix for an auth failure. */
+  private setupHint(status: number): string {
+    if (status !== HTTP_UNAUTHORIZED && status !== HTTP_FORBIDDEN) return '';
+    return ' (check CASH_FREE_PAYOUT_CLIENT_ID/SECRET, CASHFREE_PAYOUT_ENV, and the Payouts IP allowlist or 2FA public key in the Cashfree dashboard)';
   }
 }

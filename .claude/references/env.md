@@ -1,7 +1,7 @@
 # Environment Variables Reference
 
 Development: create `.env.local` in project root (loaded by `src/common/config/env.config.ts`).
-Production: set directly in Vercel dashboard or CI secrets.
+Production: set in the Render dashboard (environment variables) or CI secrets.
 
 ## Application
 
@@ -51,9 +51,11 @@ Production: set directly in Vercel dashboard or CI secrets.
 | `PLATFORM_COMMISSION_PERCENT` | — | Host-side commission as a percentage of a booking's grand total (GST-inclusive). Defaults to `0` (no deduction — host receives the full amount). Clamped to `[0, 100]`. Drives every `platformFee` / `hostNet`. |
 | `MIN_PAYOUT_THRESHOLD` | — | Minimum payable balance (in booking currency) before a host can trigger a payout. Defaults to `0`. |
 | `PAYOUT_RESERVE_AMOUNT` | — | Amount held back per wallet (not withdrawable) to absorb fees / refund clawbacks. Seeds new wallets' `reserveBalance`. Defaults to `0`. |
-| `CASHFREE_PAYOUT_CLIENT_ID` | — | Cashfree **Payouts** client id (separate product/creds from the PG). Required to register beneficiaries and dispatch payouts. |
-| `CASHFREE_PAYOUT_CLIENT_SECRET` | — | Cashfree Payouts client secret. |
+| `CASH_FREE_PAYOUT_CLIENT_ID` | — | Cashfree **Payouts** client id (separate product/creds from the PG). Required to register beneficiaries and dispatch payouts. |
+| `CASH_FREE_PAYOUT_SECRET` | — | Cashfree Payouts client secret. |
 | `CASHFREE_PAYOUT_ENV` | — | `production` → live payout API; anything else (default) → sandbox. |
+| `CASH_FREE_PAYOUT_PUBLIC_KEY` | — | Optional Cashfree 2FA public key (PEM; `
+` escapes allowed). When set, every payout request carries an `x-cf-signature` header, so no IP allowlist is needed. Without it, Cashfree only accepts requests from allowlisted IPs (`403 IP not whitelisted`). |
 
 ## Cloudflare R2 Storage
 
