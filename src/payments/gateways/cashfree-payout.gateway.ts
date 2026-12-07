@@ -209,12 +209,19 @@ export class CashfreePayoutGateway implements IPayoutGateway {
       message?: string;
     };
     this.logger.error(
-      `createTransfer rejected (${response.status}): ${data.message ?? response.statusText}`,
+      `createTransfer rejected (${response.status}): ${data.message ?? response.statusText}${this.setupHint(response.status)}`,
     );
+    // 401/403 is our credentials or IP allowlist, not the host's account:
+    // record it as a platform-side error so the host isn't told to fix their bank.
+    const isAuthFailure =
+      response.status === HTTP_UNAUTHORIZED ||
+      response.status === HTTP_FORBIDDEN;
     return {
       transferId: input.transferId,
       cfTransferId: null,
-      status: data.status ?? 'FAILED',
+      status: isAuthFailure
+        ? 'PAYOUT_INTERNAL_ERROR'
+        : (data.status ?? 'FAILED'),
       accepted: false,
     };
   }
