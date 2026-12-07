@@ -42,7 +42,7 @@ Production: set in the Render dashboard (environment variables) or CI secrets.
 | `GOOGLE_CLIENT_ID` | ✅ (for Google login) | Google OAuth Web client id; used as the audience to verify Google ID tokens. Must match the web app's `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. |
 | `SESSION_SECRET` | — | Session encryption secret |
 | `SESSION_EXPIRY` | — | Session expiry in milliseconds |
-| `PAYOUT_ENCRYPTION_KEY` | — | AES-256-GCM key for payout-account fields at rest. 32-byte hex preferred; any other value is SHA-256–hashed to 32 bytes. Set a real key in production. |
+| `PAYOUT_ENCRYPTION_KEY` | — | AES-256-GCM key for payout-account fields at rest. **Required:** exactly 64 hex characters (32 bytes); the app refuses to start otherwise. Use a different key per environment, and never rotate it without re-encrypting stored accounts. |
 
 ## Payouts & Revenue
 
@@ -54,8 +54,7 @@ Production: set in the Render dashboard (environment variables) or CI secrets.
 | `CASH_FREE_PAYOUT_CLIENT_ID` | — | Cashfree **Payouts** client id (separate product/creds from the PG). Required to register beneficiaries and dispatch payouts. |
 | `CASH_FREE_PAYOUT_SECRET` | — | Cashfree Payouts client secret. |
 | `CASHFREE_PAYOUT_ENV` | — | `production` → live payout API; anything else (default) → sandbox. |
-| `CASH_FREE_PAYOUT_PUBLIC_KEY` | — | Optional Cashfree 2FA public key (PEM; `
-` escapes allowed). When set, every payout request carries an `x-cf-signature` header, so no IP allowlist is needed. Without it, Cashfree only accepts requests from allowlisted IPs (`403 IP not whitelisted`). |
+| `CASH_FREE_PAYOUT_PUBLIC_KEY` | — | Optional Cashfree 2FA public key (PEM; `\n` escapes allowed). When set, every payout request carries an `x-cf-signature` header, so no IP allowlist is needed. Without it, Cashfree only accepts requests from allowlisted IPs (`403 IP not whitelisted`). |
 
 ## Cloudflare R2 Storage
 
