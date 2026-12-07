@@ -115,6 +115,15 @@ export class PayoutAccountService {
       throw new NotFoundException('Payout account not found');
     }
 
+    // Payouts always need a primary the host chose. The host must make another
+    // account primary first (or add one), so the primary is never removed and
+    // a replacement is never picked for them.
+    if (account.isPrimary) {
+      throw new ConflictException(
+        'This is your primary payout account. Make another account primary before removing it.',
+      );
+    }
+
     if (await this.payoutRepository.hasInFlightForAccount(accountId)) {
       throw new ConflictException(
         'This account has a payout in progress and cannot be removed yet.',
@@ -122,18 +131,6 @@ export class PayoutAccountService {
     }
 
     await this.repository.delete(accountId);
-
-    if (account.isPrimary) {
-      // findByHost orders primary-first then newest-first, so [0] is newest.
-      const remaining = await this.repository.findByHost(hostId);
-      if (remaining.length) {
-        const next =
-          remaining.find(
-            (a) => a.beneficiaryStatus === EBeneficiaryStatus.VERIFIED,
-          ) ?? remaining[0];
-        await this.repository.setPrimary(next.id, hostId);
-      }
-    }
 
     this.logger.log(`Removed payout account ${accountId} for host ${hostId}`);
   }

@@ -118,7 +118,11 @@ export class PayoutsController {
 
   @Delete('accounts/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Remove a linked payout account' })
+  @ApiOperation({
+    summary: 'Remove a linked payout account',
+    description:
+      'Fails with 409 for the primary account (make another primary first) or while a payout to the account is in flight.',
+  })
   async removeAccount(
     @RequestUserId() hostId: string,
     @Param('id', ParseUUIDPipe) id: string,
