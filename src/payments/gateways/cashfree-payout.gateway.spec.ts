@@ -199,7 +199,7 @@ describe('CashfreePayoutGateway auth and errors', () => {
         status: 200,
         json: () =>
           Promise.resolve({
-            beneficiary_id: 'STAYLY_TEST_1',
+            beneficiary_id: 'EXISTING_BENE_1',
             beneficiary_status: 'VERIFIED',
           }),
       });
@@ -207,16 +207,16 @@ describe('CashfreePayoutGateway auth and errors', () => {
 
     const result = await gateway.registerBeneficiary({
       ...input,
-      accountNumber: '026291800001191',
-      ifsc: 'YESB0000262',
+      accountNumber: '1234567890123',
+      ifsc: 'TEST0000001',
     });
 
     expect(result).toEqual({
-      beneficiaryId: 'STAYLY_TEST_1',
+      beneficiaryId: 'EXISTING_BENE_1',
       status: 'verified',
     });
     expect(fetchMock.mock.calls[1][0]).toBe(
-      `${BASE}/beneficiary?bank_account_number=026291800001191&bank_ifsc=YESB0000262`,
+      `${BASE}/beneficiary?bank_account_number=1234567890123&bank_ifsc=TEST0000001`,
     );
   });
 });

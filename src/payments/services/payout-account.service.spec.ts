@@ -18,7 +18,7 @@ function account(overrides: Partial<PayoutAccountEntity>): PayoutAccountEntity {
 }
 
 describe('PayoutAccountService.addAccount beneficiary id', () => {
-  const HOST_UUID = 'd52092ac-83ed-440b-b629-acba38c92d9c';
+  const HOST_UUID = '00000000-0000-4000-8000-000000000001';
   let registerBeneficiary: jest.Mock;
   let service: PayoutAccountService;
 
@@ -48,8 +48,8 @@ describe('PayoutAccountService.addAccount beneficiary id', () => {
   const addAndCaptureId = async (): Promise<string> => {
     await service.addAccount(HOST_UUID, {
       accountHolder: 'Test Host',
-      accountNumber: '026291800001191',
-      ifsc: 'YESB0000262',
+      accountNumber: '1234567890123',
+      ifsc: 'TEST0000001',
       bankName: 'Yes Bank',
     } as never);
     const [[input]] = registerBeneficiary.mock.calls as [
