@@ -99,12 +99,13 @@ export class CashfreePayoutGateway implements IPayoutGateway {
       };
     }
 
-    // Already registered (same id or same bank account) → re-link existing.
+    // Already registered (same id, or same bank account under another id,
+    // e.g. a removed account added back) → re-link the existing beneficiary.
     if (response.status === HTTP_CONFLICT) {
       this.logger.warn(
-        `Beneficiary ${input.beneficiaryId} already exists; re-linking`,
+        `Beneficiary ${input.beneficiaryId} conflicts with an existing one; re-linking`,
       );
-      const existing = await this.getBeneficiary(input.beneficiaryId);
+      const existing = await this.findExistingBeneficiary(input);
       if (existing) return existing;
     }
 
@@ -118,12 +119,41 @@ export class CashfreePayoutGateway implements IPayoutGateway {
   async getBeneficiary(
     beneficiaryId: string,
   ): Promise<BeneficiaryResult | null> {
+    return this.lookupBeneficiary(
+      `beneficiary_id=${encodeURIComponent(beneficiaryId)}`,
+      beneficiaryId,
+    );
+  }
+
+  /**
+   * The beneficiary a 409 collided with: by bank account + IFSC for a bank
+   * account (Cashfree allows one beneficiary per account), else by our id.
+   */
+  private async findExistingBeneficiary(
+    input: RegisterBeneficiaryInput,
+  ): Promise<BeneficiaryResult | null> {
+    if (input.accountNumber && input.ifsc) {
+      const byAccount = await this.lookupBeneficiary(
+        `bank_account_number=${encodeURIComponent(input.accountNumber)}` +
+          `&bank_ifsc=${encodeURIComponent(input.ifsc)}`,
+        input.beneficiaryId,
+      );
+      if (byAccount) return byAccount;
+    }
+    return this.getBeneficiary(input.beneficiaryId);
+  }
+
+  /** `GET /beneficiary?<query>`; null when Cashfree has no match. */
+  private async lookupBeneficiary(
+    query: string,
+    fallbackId: string,
+  ): Promise<BeneficiaryResult | null> {
     this.ensureConfigured();
 
-    const response = await fetch(
-      `${this.baseUrl}/beneficiary?beneficiary_id=${encodeURIComponent(beneficiaryId)}`,
-      { method: 'GET', headers: this.buildHeaders() },
-    );
+    const response = await fetch(`${this.baseUrl}/beneficiary?${query}`, {
+      method: 'GET',
+      headers: this.buildHeaders(),
+    });
 
     if (response.status === HTTP_NOT_FOUND) return null;
     if (!response.ok) {
@@ -139,7 +169,7 @@ export class CashfreePayoutGateway implements IPayoutGateway {
       beneficiary_status?: string;
     };
     return {
-      beneficiaryId: data.beneficiary_id ?? beneficiaryId,
+      beneficiaryId: data.beneficiary_id ?? fallbackId,
       status: this.mapStatus(data.beneficiary_status),
     };
   }
@@ -387,12 +417,26 @@ export class CashfreePayoutGateway implements IPayoutGateway {
     };
     // Signed per request: the signature embeds a timestamp and expires.
     if (this.publicKey) {
-      headers['x-cf-signature'] = buildCashfreePayoutSignature(
-        this.clientId,
-        this.publicKey,
-      );
+      headers['x-cf-signature'] = this.signOrFail(this.publicKey);
     }
     return headers;
+  }
+
+  /**
+   * An unreadable public key is a setup problem on our side: log the crypto
+   * error for us and give the host the same "not available" message as other
+   * setup failures, never OpenSSL's wording.
+   */
+  private signOrFail(publicKey: string): string {
+    try {
+      return buildCashfreePayoutSignature(this.clientId, publicKey);
+    } catch (error) {
+      this.logger.error(
+        `Could not sign Cashfree payout request: ${(error as Error).message}. ` +
+          'Check CASH_FREE_PAYOUT_PUBLIC_KEY is the PEM public key from the Cashfree Payouts dashboard.',
+      );
+      throw new ServiceUnavailableException(HOST_SETUP_MESSAGE);
+    }
   }
 
   private mapStatus(raw?: string): EBeneficiaryStatus {

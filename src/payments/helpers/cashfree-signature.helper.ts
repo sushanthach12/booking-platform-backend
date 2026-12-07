@@ -1,11 +1,27 @@
 import { constants, publicEncrypt } from 'crypto';
 
+/** PEM armour: `-----BEGIN <label>-----` … `-----END <label>-----`. */
+const PEM_PATTERN = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/;
+/** PEM bodies are base64 wrapped at 64 characters per line. */
+const PEM_LINE_WIDTH = 64;
+
 /**
- * Restores a PEM key stored in a single-line env var, where newlines are often
- * written as literal `\n` (Render, Vercel and most `.env` files).
+ * Rebuilds a PEM key from a single-line env var, however its line breaks were
+ * mangled: literal `\n` escapes (Render, Vercel, `.env` files), CRLFs, or no
+ * breaks at all between header, body and footer. Anything that isn't PEM
+ * armour is returned trimmed, for the crypto call to reject.
  */
 export function normalizePem(raw: string): string {
-  return raw.replace(/\\n/g, '\n').trim();
+  const unescaped = raw.replace(/\\r/g, '').replace(/\\n/g, '\n').trim();
+  const match = PEM_PATTERN.exec(unescaped);
+  if (!match) return unescaped;
+
+  const [, label, body] = match;
+  const base64 = body.replace(/\s/g, '');
+  const lines = base64.match(new RegExp(`.{1,${PEM_LINE_WIDTH}}`, 'g')) ?? [];
+  return [`-----BEGIN ${label}-----`, ...lines, `-----END ${label}-----`].join(
+    '\n',
+  );
 }
 
 /**

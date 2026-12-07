@@ -5,7 +5,7 @@ import type {
 
 /** Details needed to register a host as a payout beneficiary. */
 export interface RegisterBeneficiaryInput {
-  /** Our deterministic beneficiary id, e.g. `HOST_<hostId>`. */
+  /** Our per-account beneficiary id, e.g. `HOST_<hostIdNoHyphens>_<8 hex>`. */
   beneficiaryId: string;
   name: string;
   accountType: EPayoutAccountType;

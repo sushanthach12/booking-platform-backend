@@ -167,4 +167,56 @@ describe('CashfreePayoutGateway auth and errors', () => {
     expect((error as Error).message).not.toMatch(/few minutes/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('hides an unreadable public key from the host as a setup problem', async () => {
+    const gateway = new CashfreePayoutGateway(
+      makeConfig({ CASH_FREE_PAYOUT_PUBLIC_KEY: 'not a key' }),
+    );
+
+    const error = await gateway.registerBeneficiary(input).catch((e) => e);
+
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect((error as Error).message).toMatch(/weren't saved/i);
+    expect((error as Error).message).not.toMatch(/decoder|unsupported|key/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('re-links the existing beneficiary when the bank account is already registered', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        statusText: 'Conflict',
+        json: () =>
+          Promise.resolve({
+            code: 'beneficiary_already_exists',
+            message:
+              'Beneficiary with the given bank_account_number and bank_ifsc already exists',
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            beneficiary_id: 'STAYLY_TEST_1',
+            beneficiary_status: 'VERIFIED',
+          }),
+      });
+    const gateway = new CashfreePayoutGateway(makeConfig());
+
+    const result = await gateway.registerBeneficiary({
+      ...input,
+      accountNumber: '026291800001191',
+      ifsc: 'YESB0000262',
+    });
+
+    expect(result).toEqual({
+      beneficiaryId: 'STAYLY_TEST_1',
+      status: 'verified',
+    });
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      `${BASE}/beneficiary?bank_account_number=026291800001191&bank_ifsc=YESB0000262`,
+    );
+  });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import {
   ConflictException,
   Inject,
@@ -23,6 +24,8 @@ import type { IPayoutAccountRepository } from '../repositories/interfaces/payout
 import type { IPayoutRepository } from '../repositories/interfaces/payout.repository.interface';
 
 const PAYOUT_CURRENCY = 'INR';
+/** Cashfree beneficiary ids: letters, digits, `_`, `|`, `.`; max 50 chars. */
+const BENEFICIARY_ID_DISALLOWED = /[^A-Za-z0-9_|.]/g;
 
 @Injectable()
 export class PayoutAccountService {
@@ -53,7 +56,7 @@ export class PayoutAccountService {
     // store an account that can't receive money. Invalid/failed → 422.
     const gateway = this.payoutGatewayFactory.getDefaultGateway();
     const beneficiary = await gateway.registerBeneficiary({
-      beneficiaryId: `HOST_${hostId}`,
+      beneficiaryId: this.buildBeneficiaryId(hostId),
       name: dto.accountHolder,
       accountType,
       accountNumber: dto.accountNumber,
@@ -159,6 +162,16 @@ export class PayoutAccountService {
   }
 
   /** Strips all encrypted/secret fields; only client-safe data leaves here. */
+  /**
+   * Cashfree-safe, per-account beneficiary id: `HOST_<hostId sans hyphens>_<8 hex>`
+   * (46 chars for a UUID host). The random suffix lets one host register
+   * several accounts without a `beneficiary_id_already_exists` clash.
+   */
+  private buildBeneficiaryId(hostId: string): string {
+    const host = hostId.replace(BENEFICIARY_ID_DISALLOWED, '');
+    return `HOST_${host}_${randomBytes(4).toString('hex')}`;
+  }
+
   private toMasked(entity: PayoutAccountEntity): IPayoutAccount {
     return {
       id: entity.id,

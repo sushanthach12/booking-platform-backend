@@ -17,6 +17,61 @@ function account(overrides: Partial<PayoutAccountEntity>): PayoutAccountEntity {
   } as PayoutAccountEntity;
 }
 
+describe('PayoutAccountService.addAccount beneficiary id', () => {
+  const HOST_UUID = 'd52092ac-83ed-440b-b629-acba38c92d9c';
+  let registerBeneficiary: jest.Mock;
+  let service: PayoutAccountService;
+
+  beforeEach(() => {
+    registerBeneficiary = jest.fn().mockResolvedValue({
+      beneficiaryId: 'returned',
+      status: 'VERIFIED',
+    });
+    const repository = {
+      countByHost: jest.fn().mockResolvedValue(0),
+      create: jest.fn().mockImplementation((data: object) => ({
+        id: 'acc-1',
+        createdAt: new Date(),
+        ...data,
+      })),
+    };
+    service = new PayoutAccountService(
+      repository as unknown as IPayoutAccountRepository,
+      {} as IPayoutRepository,
+      { encrypt: (v: string) => v } as PayoutEncryptionHelper,
+      {
+        getDefaultGateway: () => ({ registerBeneficiary }),
+      } as unknown as PayoutGatewayFactory,
+    );
+  });
+
+  const addAndCaptureId = async (): Promise<string> => {
+    await service.addAccount(HOST_UUID, {
+      accountHolder: 'Test Host',
+      accountNumber: '026291800001191',
+      ifsc: 'YESB0000262',
+      bankName: 'Yes Bank',
+    } as never);
+    const [[input]] = registerBeneficiary.mock.calls as [
+      [{ beneficiaryId: string }],
+    ];
+    return input.beneficiaryId;
+  };
+
+  it('uses only characters Cashfree accepts, within 50 chars', async () => {
+    const id = await addAndCaptureId();
+    expect(id).toMatch(/^[A-Za-z0-9_|.]+$/);
+    expect(id.length).toBeLessThanOrEqual(50);
+  });
+
+  it('is unique per account so a host can add more than one', async () => {
+    const first = await addAndCaptureId();
+    registerBeneficiary.mockClear();
+    const second = await addAndCaptureId();
+    expect(first).not.toBe(second);
+  });
+});
+
 describe('PayoutAccountService.removeAccount', () => {
   let repository: jest.Mocked<
     Pick<IPayoutAccountRepository, 'findByIdAndHost' | 'delete' | 'setPrimary'>

@@ -8,6 +8,10 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
+/** Sent to clients for any non-HTTP error; the real cause is only logged. */
+const UNEXPECTED_ERROR_MESSAGE =
+  'Something went wrong on our side. Please try again.';
+
 /** Nest/class-validator exception response shapes */
 interface ExceptionResponseBody {
   message?: string | string[];
@@ -31,8 +35,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let errors: { field: string; message: string }[] = [];
     let message = 'Internal server error';
 
-    if (exception instanceof Error && !(exception instanceof HttpException)) {
-      message = exception.message;
+    // Unexpected errors (crypto, driver, programming bugs) carry internal
+    // detail: log it for us, but send the client a generic message only.
+    if (!(exception instanceof HttpException)) {
+      const detail =
+        exception instanceof Error ? exception.message : String(exception);
+      this.logger.error(
+        `${request.method} ${request.url} - unhandled: ${detail}`,
+        exception instanceof Error ? exception.stack : undefined,
+      );
+      message = UNEXPECTED_ERROR_MESSAGE;
     }
 
     if (exception instanceof HttpException) {

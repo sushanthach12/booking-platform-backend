@@ -30,4 +30,24 @@ describe('buildCashfreePayoutSignature', () => {
       buildCashfreePayoutSignature('CF_CLIENT', normalizePem(escaped)),
     ).not.toThrow();
   });
+
+  it('accepts a key pasted with no line breaks between header, body and footer', () => {
+    const body = publicKey
+      .replace(/-----(BEGIN|END) PUBLIC KEY-----/g, '')
+      .replace(/\s/g, '');
+    const mangled = `-----BEGIN PUBLIC KEY-----${body}-----END PUBLIC KEY-----`;
+
+    expect(() =>
+      buildCashfreePayoutSignature('CF_CLIENT', normalizePem(mangled)),
+    ).not.toThrow();
+  });
+
+  it('accepts a key with escaped newlines only inside the body', () => {
+    const lines = publicKey.trim().split('\n');
+    const mangled = `${lines[0]}${lines.slice(1).join('\\n')}`;
+
+    expect(() =>
+      buildCashfreePayoutSignature('CF_CLIENT', normalizePem(mangled)),
+    ).not.toThrow();
+  });
 });
