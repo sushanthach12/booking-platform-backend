@@ -37,6 +37,16 @@ class ResetPasswordDto {
   newPassword: string;
 }
 
+class ChangePasswordDto {
+  @IsString()
+  @IsNotEmpty()
+  currentPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  newPassword: string;
+}
+
 class RefreshTokenDto {
   @IsString()
   @IsNotEmpty()
@@ -173,6 +183,24 @@ export class AuthController {
   async resetPassword(@Body() body: ResetPasswordDto) {
     const response = await this.authService.resetPassword(
       body.token,
+      body.newPassword,
+    );
+    return { data: response };
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Change the password of the signed-in user (needs the current one)',
+  })
+  async changePassword(
+    @Request() req: ApiRequest,
+    @Body() body: ChangePasswordDto,
+  ) {
+    const response = await this.authService.changePassword(
+      req.user?.id ?? '',
+      body.currentPassword,
       body.newPassword,
     );
     return { data: response };

@@ -440,6 +440,45 @@ export class AuthService {
     return { message: 'Password has been reset successfully' };
   }
 
+  /**
+   * Change the password of a signed-in user. Errors are 400s, never 401, so a
+   * wrong current password doesn't look like an expired session to the client.
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = await this.userService.findById(userId);
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
+    // Google-only accounts have no password to change.
+    if (user.auth_provider === EAuthProvider.GOOGLE || !user.password) {
+      throw new BadRequestException(
+        'You sign in with Google, so this account has no password to change.',
+      );
+    }
+
+    const matches = await bcrypt.compare(currentPassword, user.password);
+    if (!matches) {
+      throw new BadRequestException('Your current password is incorrect.');
+    }
+
+    if (await bcrypt.compare(newPassword, user.password)) {
+      throw new BadRequestException(
+        'Choose a new password that is different from your current one.',
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, this.BCRYPT_ROUNDS);
+    await this.userService.updatePassword(userId, hashedPassword);
+
+    this.logger.log(`Password changed for user ${userId}`);
+    return { message: 'Password changed' };
+  }
+
   private async generateTokens(user: IUser): Promise<{
     accessToken: string;
     refreshToken: string;
